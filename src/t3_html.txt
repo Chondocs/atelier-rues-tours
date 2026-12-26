@@ -1,20 +1,12 @@
 
 <div id="app">
-  <header class="bar">
-    <div class="bar-in gut">
-      <div class="brand">
-        <span class="eyebrow">Tours Métropole</span>
-        <h1>Atelier des rues de Tours</h1>
-      </div>
-      <div class="actions">
-        <button class="btn" id="undo" type="button" disabled>Annuler</button>
-        <button class="btn" id="reset" type="button" disabled>Tout effacer</button>
-      </div>
-    </div>
-  </header>
-
   <main class="stage" id="stage">
     <canvas id="map" role="img" aria-label="Carte des rues, du tram et des bus de Tours Métropole. Touchez une rue pour changer son usage."></canvas>
+    <h1 hidden>Atelier des rues de Tours</h1>
+    <div class="hud" id="hud">
+      <button type="button" id="hudTram"><span class="in"><b id="hTram">…</b><small>habitants près d’un tram</small></span></button>
+      <button type="button" id="hudFree"><span class="in"><b id="hFree">…</b><small>de rues sans voiture</small></span></button>
+    </div>
     <div class="chips">
       <button class="chip" id="fltBtn" type="button" aria-pressed="false">Calques</button>
       <button class="chip" id="tramBtn" type="button">+ Tram</button>
@@ -53,10 +45,19 @@
         <div class="chipset" id="catFilter"></div>
         <label class="tg"><input type="checkbox" id="lyStops"> Arrêts <small>tram et bus</small></label>
       </div>
+      <button class="btn" id="reset" type="button" disabled>Tout effacer</button>
     </section>
   </main>
 
-  <section class="sheet" id="sheet" aria-live="polite">
+  <div class="paint-hint" id="hint"><span>Choisissez un usage, puis touchez des rues.</span><button type="button" class="btn" id="hintOk">OK</button></div>
+  <div class="paint" id="paint" role="group" aria-label="Pinceau">
+    <button type="button" class="pb" data-paint="" aria-pressed="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5 2l6 14 2-6 6-2z"/></svg>Choisir</button><button type="button" class="pb" data-paint="car" aria-pressed="false" style="--c:#fff"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5 11l2-5h10l2 5h1v7h-2v2h-3v-2H9v2H6v-2H4v-7zm3-3l-1 3h10l-1-3zM6 13v2h3v-2zm9 0v2h3v-2z"/></svg>Voiture</button><button type="button" class="pb" data-paint="bus" aria-pressed="false" style="--c:var(--m-bus);--on:#fff"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5 3h14v16h-2v2h-3v-2h-4v2H7v-2H5zm2 3v5h10V6zm0 8v2h3v-2zm7 0v2h3v-2z"/></svg>Bus</button><button type="button" class="pb" data-paint="bike" aria-pressed="false" style="--c:var(--m-bike)"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M6 11a4.5 4.5 0 1 0 .1 0zm0 2a2.5 2.5 0 1 1-.1 0zm12-2a4.5 4.5 0 1 0 .1 0zm0 2a2.5 2.5 0 1 1-.1 0zM8 6h5l2 4h3v2h-4l-1-2-3 4 2 1v4h-2v-3l-4-2 4-6H8z"/></svg>Vélo</button><button type="button" class="pb" data-paint="ped" aria-pressed="false" style="--c:var(--m-ped)"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M13 2a2 2 0 1 1-.1 0zM10 7h4l2 4 3 1-1 2-4-1-1-2-1 4 3 3v5h-2v-4l-3-3-1 7H7l2-10-1 1v3H6v-5z"/></svg>Piéton</button>
+    <button type="button" class="pb" id="undo" disabled><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M9 4L3 9l6 5v-4h5a4 4 0 0 1 0 8h-3v3h3a7 7 0 0 0 0-14H9z"/></svg>Annuler</button>
+  </div>
+
+  <section class="sheet" id="sheet">
+    <button type="button" class="grab" id="grab" aria-label="Agrandir ou réduire le volet"><i></i></button>
+    <div class="scroll" id="scroll">
     <div class="sheet-in gut">
       <div id="idle">
         <div class="col">
@@ -67,15 +68,14 @@
           </div>
 
           <div class="col" id="tab-map">
-            <div>
-              <h2>Touchez une rue</h2>
-              <p class="sub">Puis choisissez son usage : voiture, bus, vélo ou piéton.</p>
-            </div>
-            <ul class="stats" id="stats"></ul>
             <div class="find">
               <input id="q" type="search" placeholder="Aller à une rue ou un lieu" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Chercher une rue ou un lieu">
               <div class="res" id="res" hidden></div>
             </div>
+            <div>
+              <h2>Vos rues</h2>
+            </div>
+            <ul class="stats" id="stats"></ul>
             <div class="col" style="gap:8px">
               <h3>Lieux importants</h3>
               <div class="places" id="places"></div>
@@ -165,12 +165,13 @@
           <input id="tName" type="text" value="Ligne 1" aria-label="Nom de la ligne" autocomplete="off">
           <p class="impact" id="tInfo"></p>
           <div class="row">
-            <button class="btn" id="tUndo" type="button">Retirer le dernier arrêt</button>
+            <button class="btn" id="tUndo" type="button">Retirer l’arrêt</button>
             <button class="btn primary" id="tDone" type="button" disabled>Terminer</button>
             <button class="btn" id="tCancel" type="button">Abandonner</button>
           </div>
         </div>
       </div>
+    </div>
     </div>
   </section>
 

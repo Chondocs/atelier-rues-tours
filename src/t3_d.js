@@ -283,7 +283,7 @@ function renderStats() {
   const tot = sumModes();
   let html = MODES.map(m => '<li><i class="sw" style="--c:' + (m === 'car' ? 'var(--m-carsw)' : 'var(--m-' + m + ')') + '"></i><div><b>' + fmtKm(tot[m]) + '</b> <span>' + (m === 'bus' ? 'Réservé bus' : MODE_LABEL[m]) + '</span></div></li>').join('');
   const tl = lines.filter(l => l.type === 'tram' && alive(l)).reduce((a, l) => a + l.len, 0);
-  html += '<li><i class="sw" style="--c:var(--fg)"></i><div><b>' + (tl / 1000).toFixed(1).replace('.', ',') + ' km</b> <span>Tram</span></div></li>';
+  html += '<li><i class="sw" style="--c:var(--m-tram)"></i><div><b>' + (tl / 1000).toFixed(1).replace('.', ',') + ' km</b> <span>Tram</span></div></li>';
   const bk = [...busCount.keys()].reduce((a, i) => a + ways[i].len, 0);
   html += '<li><i class="sw" style="--c:var(--m-busl)"></i><div><b>' + Math.round(bk / 1000) + ' km</b> <span>Lignes de bus</span></div></li>';
   $('#stats').innerHTML = html;
@@ -339,6 +339,9 @@ function fitLine(l) {
 
 function renderSheet() {
   renderStats();
+  renderHud();
+  $('#app').classList.toggle('busy', !!(drawMode || sel || selPoi));
+  $('#app').classList.toggle('nohint', tab !== 'map' || !!lsGet('atelier-rues-tours-aide'));
   const v = drawMode ? 'tramdraw' : sel ? 'edit' : selPoi ? 'poi' : 'idle';
   for (const x of ['idle', 'edit', 'poi', 'tramdraw']) $('#' + x).hidden = x !== v;
   if (v === 'idle') {
@@ -414,10 +417,10 @@ function linesAtStop(p) {
 function fitTo(ids) {
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (const i of ids) { const b = ways[i].bb; x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]); }
-  view.cx = (x0 + x1) / 2; view.cy = (y0 + y1) / 2;
-  view.s = clampScale(Math.min(view.w / (x1 - x0 + 300), view.h / (y1 - y0 + 300)));
+  const s = clampScale(Math.min(view.w / (x1 - x0 + 300), freeH() / (y1 - y0 + 300)));
+  animateView((x0 + x1) / 2, (y0 + y1) / 2 + lift() / s, s);
 }
-function flyTo(x, y, s) { view.cx = x; view.cy = y; view.s = clampScale(Math.max(view.s, s)); requestDraw(); }
+function flyTo(x, y, s) { const k = clampScale(Math.max(view.s, s)); animateView(x, y + lift() / k, k); }
 
 /* ---------- Calques ---------- */
 function renderFilters() {
@@ -530,10 +533,11 @@ $('#invert').addEventListener('click', invertOneway);
 $('#openCoupe').addEventListener('click', openCoupe);
 $('#busOn').addEventListener('click', e => { const b = e.target.closest('button'); if (b) editBus(b.dataset.id, false); });
 $('#busAdd').addEventListener('change', e => { if (e.target.value) editBus(e.target.value, true); });
-$('#zin').addEventListener('click', () => zoomAt(view.w / 2, view.h / 2, 1.6));
-$('#zout').addEventListener('click', () => zoomAt(view.w / 2, view.h / 2, 1 / 1.6));
-$('#home').addEventListener('click', () => { view.cx = HOME.cx; view.cy = HOME.cy; view.s = HOME.s; requestDraw(); });
-$('#wide').addEventListener('click', () => { view.cx = WIDE.cx; view.cy = WIDE.cy; view.s = clampScale(Math.min(WIDE.s, view.w / 30000)); requestDraw(); });
+const zoomBy = k => { const s = clampScale(view.s * k), dy = lift(); animateView(view.cx, view.cy - dy / view.s + dy / s, s, 220); };
+$('#zin').addEventListener('click', () => zoomBy(1.8));
+$('#zout').addEventListener('click', () => zoomBy(1 / 1.8));
+$('#home').addEventListener('click', () => animateView(HOME.cx, HOME.cy, HOME.s));
+$('#wide').addEventListener('click', () => { animateView(WIDE.cx, WIDE.cy, clampScale(Math.min(WIDE.s, view.w / 30000))); });
 function fitFlt() { $('#flt').style.maxHeight = Math.max(160, $('#stage').clientHeight - 16) + 'px'; }
 $('#fltBtn').addEventListener('click', () => { $('#flt').hidden = !$('#flt').hidden; fitFlt(); renderFilters(); });
 $('#fltClose').addEventListener('click', () => { $('#flt').hidden = true; renderFilters(); });
@@ -574,6 +578,7 @@ window.addEventListener('keydown', e => {
 const ptrs = new Map(); let down = null, pinch = null;
 canvas.addEventListener('pointerdown', e => {
   canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
+  cancelAnimationFrame(anim); vel = { x: 0, y: 0, t: performance.now() };
   if (ptrs.size === 1) down = { x: e.offsetX, y: e.offsetY, cx: view.cx, cy: view.cy, moved: false, t: performance.now() };
   else if (ptrs.size === 2) {
     down = null;
@@ -583,6 +588,8 @@ canvas.addEventListener('pointerdown', e => {
 });
 canvas.addEventListener('pointermove', e => {
   const p = ptrs.get(e.pointerId); if (!p) return;
+  const now = performance.now(), dt = Math.max(8, now - vel.t);
+  if (ptrs.size === 1) vel = { x: (e.offsetX - p.x) / dt, y: (e.offsetY - p.y) / dt, t: now };
   p.x = e.offsetX; p.y = e.offsetY;
   if (ptrs.size === 2 && pinch) {
     const [a, b] = [...ptrs.values()], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
@@ -611,14 +618,25 @@ function tap(x, y) {
     if (!nd) { toast('Touchez une rue, un lieu ou un arrêt'); return; }
     addStop(nd); return;
   }
+  if (paint) {
+    const hit = hitTest(wx, wy);
+    if (hit < 0) { toast('Touchez une rue, ou zoomez'); return; }
+    select(hit);
+    const name = ways[hit].name || 'Rue sans nom', before = undoStack.length;
+    setMode(paint);
+    sel = null; rebuildSel(); renderSheet(); requestDraw();
+    toast(undoStack.length > before ? name + ' : ' + MODE_TEXT[paint] : name + ' est déjà en ' + MODE_TEXT[paint]);
+    return;
+  }
   const p = poiAt(x, y);
-  if (p) { selectPoi(p); return; }
+  if (p) { selectPoi(p); openSheet(MID()); return; }
   const hit = hitTest(wx, wy);
-  if (hit >= 0) select(hit); else clearSel();
+  if (hit >= 0) { select(hit); openSheet(MID()); if (y > freeH() - 30) animateView(view.cx, wy + lift() / view.s, view.s); } else { clearSel(); openSheet(PEEK); }
 }
 function endPtr(e, cancel) {
   const had = ptrs.delete(e.pointerId);
   if (had && ptrs.size === 0 && down && !down.moved && !cancel && performance.now() - down.t < 700) tap(down.x, down.y);
+  if (had && ptrs.size === 0 && down && down.moved && !cancel && performance.now() - vel.t < 60) glide(vel.x, vel.y);
   if (ptrs.size < 2) pinch = null;
   if (ptrs.size === 0) down = null;
 }
@@ -658,12 +676,82 @@ function loadState() {
   }
 }
 const saveState = () => lsSet(STORE, [...ov].map(([i, e]) => [ways[i].id, e.m, e.o]));
+var paint = '', anim = 0, vel = { x: 0, y: 0, t: 0 }, sheetH = 172, hudT = 0, hudLast = '';
 readColors(); loadState(); rebuildPaths(); refreshLines(); renderPlaces(); initCoupeUi(); renderFilters();
 renderSheet();
 new ResizeObserver(resize).observe($('#stage')); resize();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColors(); requestDraw(); });
 new MutationObserver(() => { readColors(); requestDraw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { textW.clear(); requestDraw(); });
+/* ---------- Confort : volet, vue animée, pinceau, bandeau d'impact ---------- */
+const app = $('#app'), PEEK = 172, wideUi = () => matchMedia('(min-width: 900px)').matches;
+function MID() { return Math.round(app.clientHeight * .52); }
+function FULL() { return Math.round(app.clientHeight - 92); }
+function freeH() { return wideUi() ? view.h : Math.max(200, view.h - sheetH - 80); }
+function lift() { return (view.h - freeH()) / 2; }
+function openSheet(h) {
+  sheetH = Math.max(PEEK, Math.min(FULL(), h));
+  app.style.setProperty('--full', FULL() + 'px'); app.style.setProperty('--sh', sheetH + 'px'); app.style.setProperty('--vis', sheetH + 'px');
+  app.classList.toggle('full', sheetH > app.clientHeight * .7);
+}
+{ const g = $('#grab'); let st = null;
+  g.addEventListener('pointerdown', e => { st = { y: e.clientY, h: sheetH, moved: false }; g.setPointerCapture(e.pointerId); app.classList.add('drag'); app.style.setProperty('--vis', FULL() + 'px'); });
+  g.addEventListener('pointermove', e => { if (!st) return; const d = st.y - e.clientY; if (Math.abs(d) > 5) st.moved = true; sheetH = Math.max(PEEK, Math.min(FULL(), st.h + d)); app.style.setProperty('--sh', sheetH + 'px'); });
+  const up = () => { if (!st) return; app.classList.remove('drag'); const stops = [PEEK, MID(), FULL()], d = sheetH - st.h;
+    let h = !st.moved ? (st.h < MID() ? MID() : st.h < FULL() ? FULL() : PEEK) : stops.reduce((a, b) => Math.abs(b - sheetH - d * .6) < Math.abs(a - sheetH - d * .6) ? b : a);
+    st = null; openSheet(h); };
+  g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
+  g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSheet(sheetH < MID() ? MID() : sheetH < FULL() ? FULL() : PEEK); } });
+}
+function animateView(cx, cy, s, ms) {
+  cancelAnimationFrame(anim);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { view.cx = cx; view.cy = cy; view.s = s; requestDraw(); return; }
+  const from = { cx: view.cx, cy: view.cy, s: view.s }, t0 = performance.now(), d = ms || 420;
+  const step = now => { const k = Math.min(1, (now - t0) / d), e = 1 - Math.pow(1 - k, 3);
+    view.cx = from.cx + (cx - from.cx) * e; view.cy = from.cy + (cy - from.cy) * e; view.s = from.s * Math.pow(s / from.s, e);
+    requestDraw(); if (k < 1) anim = requestAnimationFrame(step); };
+  anim = requestAnimationFrame(step);
+}
+function glide(vx, vy) {
+  let last = performance.now();
+  const step = now => { const dt = Math.min(32, now - last); last = now; view.cx -= vx * dt / view.s; view.cy -= vy * dt / view.s;
+    const k = Math.pow(.994, dt); vx *= k; vy *= k; requestDraw(); if (Math.hypot(vx, vy) > .02) anim = requestAnimationFrame(step); };
+  anim = requestAnimationFrame(step);
+}
+$('#paint').addEventListener('click', e => {
+  const b = e.target.closest('[data-paint]'); if (!b) return;
+  paint = b.dataset.paint;
+  document.querySelectorAll('#paint [data-paint]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  $('#hint').hidden = true; lsSet('atelier-rues-tours-aide', 1);
+  if (paint) { if (drawMode) endLine(false); clearSel(); openSheet(PEEK); toast('Touchez les rues à passer en ' + MODE_TEXT[paint]); }
+});
+$('#hintOk').addEventListener('click', () => { lsSet('atelier-rues-tours-aide', 1); $('#hint').hidden = true; });
+$('#hudTram').addEventListener('click', () => { if (drawMode) return; clearSel(); tab = 'impact'; renderSheet(); openSheet(FULL()); });
+$('#hudFree').addEventListener('click', () => { if (drawMode) return; clearSel(); tab = 'impact'; renderSheet(); openSheet(FULL()); });
+function renderHud() {
+  clearTimeout(hudT);
+  hudT = setTimeout(() => {
+    ensureBase();
+    const cur = impactFor(stopsOf('tram'), stopsOf('bus')), md = sumModes(), free = o => o.bus + o.bike + o.ped;
+    const d1 = cur.tram - baseImpact.tram, d2 = free(md) - free(baseModes);
+    const tag = (d, txt, min) => Math.abs(d) < min ? '' : '<em>' + (d > 0 ? '+' : '−') + txt + '</em>';
+    $('#hTram').innerHTML = fmtN(cur.tram) + tag(d1, fmtN(Math.abs(d1)), 50);
+    $('#hFree').innerHTML = Math.round(free(md) / 1000) + ' km' + tag(d2, fmtLen(Math.abs(d2)), 5);
+    const sig = Math.round(cur.tram) + '|' + Math.round(free(md));
+    if (hudLast && hudLast !== sig) $('#hud').querySelectorAll('button').forEach(b => { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); });
+    hudLast = sig;
+  }, 60);
+}
+/* boutons de dessin, onglets et lignes : le volet s'ouvre à la bonne hauteur */
+$('#tabs').addEventListener('click', () => openSheet(Math.max(sheetH, MID())));
+for (const id of ['#newTram', '#newBus', '#pTram', '#pBus']) $(id).addEventListener('click', () => openSheet(330));
+for (const id of ['#tDone', '#tCancel', '#close', '#pClose']) $(id).addEventListener('click', () => openSheet(PEEK));
+$('#q').addEventListener('focus', () => openSheet(FULL()));
+$('#res').addEventListener('click', () => { $('#q').blur(); openSheet(PEEK); });
+$('#places').addEventListener('click', () => openSheet(PEEK));
+window.addEventListener('resize', () => openSheet(sheetH));
+openSheet(PEEK);
+
 window.__atelier = { poiVisList: () => poiVis.map(i => [i.p.cat, i.p.name, i.r]), requestDraw, select, selectPoi, profiles: () => profiles, lines: () => lines, FL, view, ways, pois, toScreen, route, buildGraph, nodeOfStop, newStops: () => newStops };
 })();
 </script>

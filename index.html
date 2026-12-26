@@ -1,3 +1,7 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Atelier des rues de Tours</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&family=Barlow+Semi+Condensed:wght@500;600&display=swap">
@@ -11,7 +15,7 @@
   --m-bg: #E7ECEA; --m-water: #B7D2E6; --m-rail: #A2ACA8; --m-casing: #AEB9B5;
   --m-car: #FFFFFF; --m-major: #DCE2DF; --m-carsw: #AEB9B5; --m-bus: #2563C9; --m-bike: #0E9F6E; --m-ped: #E07400;
   --m-green: #86A94A; --m-newtram: #D32F2F; --m-busl: #7B3FC4; --m-newbus: #E0267A; --m-cov: #D32F2F;
-  --m-sel: #FFD21F; --m-mod: #13211C; --m-tram: #13211C; --m-arrow: #7F8E89;
+  --m-sel: #FFD21F; --m-mod: #13211C; --m-tram: #D31F5B; --m-arrow: #7F8E89;
   --m-label: #2C3A35; --m-halo: #F2F5F4;
   --f-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --f-body: 'Barlow', system-ui, sans-serif;
@@ -23,7 +27,7 @@
     --m-bg: #0E1514; --m-water: #12303F; --m-rail: #3C4A46; --m-casing: #070B0B;
     --m-car: #34423F; --m-major: #4A5B56; --m-carsw: #7C8D87; --m-bus: #5C9BFF; --m-bike: #34D399; --m-ped: #FFA033;
     --m-green: #A7CC6B; --m-newtram: #FF6B6B; --m-busl: #B392F0; --m-newbus: #FF5CA8; --m-cov: #FF6B6B;
-    --m-sel: #FFD21F; --m-mod: #E8EFEC; --m-tram: #E8EFEC; --m-arrow: #9DB0AA;
+    --m-sel: #FFD21F; --m-mod: #E8EFEC; --m-tram: #FF4D85; --m-arrow: #9DB0AA;
     --m-label: #D3DEDA; --m-halo: #0E1514;
     color-scheme: dark;
   }
@@ -34,7 +38,7 @@
   --m-bg: #0E1514; --m-water: #12303F; --m-rail: #3C4A46; --m-casing: #070B0B;
   --m-car: #34423F; --m-major: #4A5B56; --m-carsw: #7C8D87; --m-bus: #5C9BFF; --m-bike: #34D399; --m-ped: #FFA033;
   --m-green: #A7CC6B; --m-newtram: #FF6B6B; --m-busl: #B392F0; --m-newbus: #FF5CA8; --m-cov: #FF6B6B;
-  --m-sel: #FFD21F; --m-mod: #E8EFEC; --m-tram: #E8EFEC; --m-arrow: #9DB0AA;
+  --m-sel: #FFD21F; --m-mod: #E8EFEC; --m-tram: #FF4D85; --m-arrow: #9DB0AA;
   --m-label: #D3DEDA; --m-halo: #0E1514;
   color-scheme: dark;
 }
@@ -172,24 +176,101 @@ input[type="search"], input[type="text"], input[type="number"], select { font: 4
 .note { margin: 0; font-size: 12px; color: var(--muted); }
 .lsel { display: flex; flex-direction: column; gap: 8px; }
 #busAdd { font-size: 15px; }
+
+/* ===== Refonte : carte plein écran, panneaux de signalisation, volet à tirer ===== */
+:root { --blue: #0B46C8; --yellow: #FFD21F; --ink: #0C1B33; --f-display: 'Barlow Condensed', 'Arial Narrow', sans-serif; }
+body { font-size: 15px; overscroll-behavior: none; }
+#app { --sh: 172px; display: block; }
+.stage { position: absolute; inset: 0; }
+.btn { min-height: 48px; border-radius: 10px; border: 2px solid var(--line); font-size: 15px; transition: transform .1s; }
+.btn:active:not(:disabled), .mode:active, .pb:active, .hud button:active { transform: scale(.95); }
+.btn.sm, .btn.ico, .adds .btn, .presets .btn { min-height: 44px; min-width: 44px; }
+.btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+.btn.primary:hover:not(:disabled) { background: var(--blue); }
+.chip, .chip.sm, .places .chip { min-height: 44px; border-radius: 10px; border-width: 2px; font-size: 14px; }
+.chip[aria-pressed="true"], .chip.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+h2 { font-size: 30px; } h3 { font-size: 17px; }
+
+/* bandeau d'impact : deux panneaux routiers */
+.hud { position: absolute; z-index: 4; top: calc(env(safe-area-inset-top, 0px) + 8px); left: 8px; right: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-width: 520px; margin: 0 auto; }
+.hud button { text-align: left; color: #fff; border: 0; border-radius: 12px; padding: 4px; background: var(--blue); box-shadow: 0 4px 14px rgba(0,0,0,.25); cursor: pointer; min-width: 0; transition: transform .1s; }
+.hud button + button { background: #0A7A4B; }
+.hud span.in { display: block; border: 2px solid #fff; border-radius: 9px; padding: 4px 8px 6px; }
+.hud b { display: block; font: 700 32px/1 var(--f-display); font-variant-numeric: tabular-nums; }
+.hud small { display: block; font-size: 12px; font-weight: 600; line-height: 1.2; }
+.hud em { font: 700 15px/1 var(--f-display); font-style: normal; background: var(--yellow); color: var(--ink); border-radius: 4px; padding: 1px 5px; margin-left: 4px; vertical-align: 4px; }
+.hud .bump span.in { animation: bump .5s; }
+@keyframes bump { 40% { background: var(--yellow); color: var(--ink); } }
+.toast { top: calc(env(safe-area-inset-top, 0px) + 96px); background: var(--yellow); color: var(--ink); border-radius: 10px; font-size: 15px; max-width: calc(100% - 100px); width: max-content; }
+.zoom { top: calc(env(safe-area-inset-top, 0px) + 96px); right: 8px; }
+.zoom .btn { width: 48px; font-size: 24px; }
+.chips { top: calc(env(safe-area-inset-top, 0px) + 96px); left: 8px; }
+.chips .chip { min-height: 48px; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+#tramBtn, #busBtn { display: none; }
+.scale, .attr { bottom: calc(var(--sh) + 82px); transition: bottom .3s cubic-bezier(.2,.8,.2,1); }
+
+/* pinceau : choisir une fois, toucher autant de rues qu'on veut */
+.paint { position: absolute; z-index: 8; left: 8px; right: 8px; bottom: calc(var(--sh) + 8px); max-width: 520px; margin: 0 auto; display: flex; gap: 4px; padding: 5px; background: var(--ink); border-radius: 14px; box-shadow: 0 6px 18px rgba(0,0,0,.3); transition: bottom .3s cubic-bezier(.2,.8,.2,1), opacity .2s; }
+.pb { flex: 1; min-width: 0; min-height: 58px; border: 0; border-radius: 10px; background: transparent; color: #fff; font: 600 12px/1.1 var(--f-body); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; }
+.pb svg { width: 26px; height: 26px; }
+.pb[aria-pressed="true"] { background: var(--c, #fff); color: var(--on, var(--ink)); }
+.pb:disabled { opacity: .35; }
+.paint-hint { position: absolute; z-index: 7; left: 8px; right: 8px; bottom: calc(var(--sh) + 82px); max-width: 520px; margin: 0 auto; display: flex; gap: 8px; align-items: center; justify-content: space-between; background: var(--yellow); color: var(--ink); border-radius: 12px; padding: 6px 6px 6px 14px; font-weight: 600; }
+.paint-hint .btn { min-height: 44px; flex: none; background: var(--ink); border-color: var(--ink); color: #fff; }
+#app.full .paint, #app.full .paint-hint, #app.full .scale, #app.full .attr { opacity: 0; pointer-events: none; }
+
+/* volet */
+.sheet { position: absolute; z-index: 9; left: 0; right: 0; bottom: 0; height: var(--full); max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; overflow: hidden; border: 0; border-radius: 22px 22px 0 0; box-shadow: 0 -6px 24px rgba(0,0,0,.25); transform: translateY(calc(var(--full) - var(--sh))); transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+#app.drag .sheet, #app.drag .paint, #app.drag .scale, #app.drag .attr { transition: none; }
+.grab { flex: none; height: 30px; display: flex; align-items: center; justify-content: center; touch-action: none; cursor: grab; border: 0; background: transparent; width: 100%; }
+.grab i { display: block; width: 52px; height: 6px; border-radius: 3px; background: var(--muted); opacity: .5; }
+.scroll { flex: none; height: calc(var(--vis) - 30px); overflow: auto; overscroll-behavior: contain; }
+.sheet-in { padding-top: 0; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); }
+.seg { border: 0; gap: 4px; background: var(--line); padding: 4px; border-radius: 14px; }
+.seg button { min-height: 48px; border-radius: 10px; font-size: 16px; background: transparent; }
+.seg button + button { border: 0; }
+.seg button[aria-pressed="true"] { background: var(--blue); color: #fff; }
+#tabs { position: sticky; top: 0; z-index: 4; }
+.modes { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.mode { flex-direction: column; justify-content: center; gap: 6px; min-height: 72px; padding: 6px 2px; border-radius: 12px; border: 0; background: var(--line); font-size: 13px; }
+.mode .sw { width: 34px; height: 10px; border-radius: 5px; }
+input[type="search"], input[type="text"], input[type="number"], select { min-height: 52px; border-radius: 12px; border-width: 2px; }
+.stats { grid-template-columns: 1fr 1fr 1fr; }
+.stats li { flex-direction: column; align-items: flex-start; gap: 3px; }
+.stats b { font-size: 24px; }
+.kpi { border-radius: 12px; border-width: 2px; }
+.kpi b { font-size: 34px; line-height: 1; font-family: var(--f-display); }
+.it { border-radius: 12px; }
+.tg { min-height: 48px; } .tg input, .way input { width: 26px; height: 26px; }
+.flt { z-index: 12; top: calc(env(safe-area-inset-top, 0px) + 8px); bottom: auto; border-radius: 16px; max-width: 520px; margin: 0 auto; }
+@media (min-width: 900px) {
+  .sheet { left: 12px; right: auto; width: 420px; margin: 0; }
+  .paint, .paint-hint { left: 444px; right: 12px; bottom: 16px; transition: none; }
+  .paint-hint { bottom: 92px; }
+  .hud { left: 444px; right: 80px; }
+  .chips { left: 444px; } .scale { left: 444px; bottom: 100px; } .attr { bottom: 6px; }
+  #app.full .paint, #app.full .paint-hint, #app.full .scale, #app.full .attr { opacity: 1; pointer-events: auto; }
+}
+#app.busy .paint, #app.busy .paint-hint, #app.nohint .paint-hint { opacity: 0; pointer-events: none; }
+.stats li div span { display: block; font-size: 13px; }
+.coupe-bar { padding-top: max(8px, env(safe-area-inset-top, 0px)); }
+#tramdraw .row { flex-wrap: nowrap; } #tramdraw .row .btn { padding: 0 8px; font-size: 14px; } #tramdraw .col { gap: 8px; }
+@media (min-width: 900px) {
+  .sheet { top: 12px; height: auto; transform: none; border-radius: 22px 22px 0 0; }
+  .grab { visibility: hidden; height: 14px; } .scroll { flex: 1; height: auto; min-height: 0; }
+  #app.busy .paint, #app.busy .paint-hint, #app.nohint .paint-hint { opacity: 0; pointer-events: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 
 <div id="app">
-  <header class="bar">
-    <div class="bar-in gut">
-      <div class="brand">
-        <span class="eyebrow">Tours Métropole</span>
-        <h1>Atelier des rues de Tours</h1>
-      </div>
-      <div class="actions">
-        <button class="btn" id="undo" type="button" disabled>Annuler</button>
-        <button class="btn" id="reset" type="button" disabled>Tout effacer</button>
-      </div>
-    </div>
-  </header>
-
   <main class="stage" id="stage">
     <canvas id="map" role="img" aria-label="Carte des rues, du tram et des bus de Tours Métropole. Touchez une rue pour changer son usage."></canvas>
+    <h1 hidden>Atelier des rues de Tours</h1>
+    <div class="hud" id="hud">
+      <button type="button" id="hudTram"><span class="in"><b id="hTram">…</b><small>habitants près d’un tram</small></span></button>
+      <button type="button" id="hudFree"><span class="in"><b id="hFree">…</b><small>de rues sans voiture</small></span></button>
+    </div>
     <div class="chips">
       <button class="chip" id="fltBtn" type="button" aria-pressed="false">Calques</button>
       <button class="chip" id="tramBtn" type="button">+ Tram</button>
@@ -228,10 +309,19 @@ input[type="search"], input[type="text"], input[type="number"], select { font: 4
         <div class="chipset" id="catFilter"></div>
         <label class="tg"><input type="checkbox" id="lyStops"> Arrêts <small>tram et bus</small></label>
       </div>
+      <button class="btn" id="reset" type="button" disabled>Tout effacer</button>
     </section>
   </main>
 
-  <section class="sheet" id="sheet" aria-live="polite">
+  <div class="paint-hint" id="hint"><span>Choisissez un usage, puis touchez des rues.</span><button type="button" class="btn" id="hintOk">OK</button></div>
+  <div class="paint" id="paint" role="group" aria-label="Pinceau">
+    <button type="button" class="pb" data-paint="" aria-pressed="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5 2l6 14 2-6 6-2z"/></svg>Choisir</button><button type="button" class="pb" data-paint="car" aria-pressed="false" style="--c:#fff"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5 11l2-5h10l2 5h1v7h-2v2h-3v-2H9v2H6v-2H4v-7zm3-3l-1 3h10l-1-3zM6 13v2h3v-2zm9 0v2h3v-2z"/></svg>Voiture</button><button type="button" class="pb" data-paint="bus" aria-pressed="false" style="--c:var(--m-bus);--on:#fff"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5 3h14v16h-2v2h-3v-2h-4v2H7v-2H5zm2 3v5h10V6zm0 8v2h3v-2zm7 0v2h3v-2z"/></svg>Bus</button><button type="button" class="pb" data-paint="bike" aria-pressed="false" style="--c:var(--m-bike)"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M6 11a4.5 4.5 0 1 0 .1 0zm0 2a2.5 2.5 0 1 1-.1 0zm12-2a4.5 4.5 0 1 0 .1 0zm0 2a2.5 2.5 0 1 1-.1 0zM8 6h5l2 4h3v2h-4l-1-2-3 4 2 1v4h-2v-3l-4-2 4-6H8z"/></svg>Vélo</button><button type="button" class="pb" data-paint="ped" aria-pressed="false" style="--c:var(--m-ped)"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M13 2a2 2 0 1 1-.1 0zM10 7h4l2 4 3 1-1 2-4-1-1-2-1 4 3 3v5h-2v-4l-3-3-1 7H7l2-10-1 1v3H6v-5z"/></svg>Piéton</button>
+    <button type="button" class="pb" id="undo" disabled><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M9 4L3 9l6 5v-4h5a4 4 0 0 1 0 8h-3v3h3a7 7 0 0 0 0-14H9z"/></svg>Annuler</button>
+  </div>
+
+  <section class="sheet" id="sheet">
+    <button type="button" class="grab" id="grab" aria-label="Agrandir ou réduire le volet"><i></i></button>
+    <div class="scroll" id="scroll">
     <div class="sheet-in gut">
       <div id="idle">
         <div class="col">
@@ -242,15 +332,14 @@ input[type="search"], input[type="text"], input[type="number"], select { font: 4
           </div>
 
           <div class="col" id="tab-map">
-            <div>
-              <h2>Touchez une rue</h2>
-              <p class="sub">Puis choisissez son usage : voiture, bus, vélo ou piéton.</p>
-            </div>
-            <ul class="stats" id="stats"></ul>
             <div class="find">
               <input id="q" type="search" placeholder="Aller à une rue ou un lieu" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Chercher une rue ou un lieu">
               <div class="res" id="res" hidden></div>
             </div>
+            <div>
+              <h2>Vos rues</h2>
+            </div>
+            <ul class="stats" id="stats"></ul>
             <div class="col" style="gap:8px">
               <h3>Lieux importants</h3>
               <div class="places" id="places"></div>
@@ -340,12 +429,13 @@ input[type="search"], input[type="text"], input[type="number"], select { font: 4
           <input id="tName" type="text" value="Ligne 1" aria-label="Nom de la ligne" autocomplete="off">
           <p class="impact" id="tInfo"></p>
           <div class="row">
-            <button class="btn" id="tUndo" type="button">Retirer le dernier arrêt</button>
+            <button class="btn" id="tUndo" type="button">Retirer l’arrêt</button>
             <button class="btn primary" id="tDone" type="button" disabled>Terminer</button>
             <button class="btn" id="tCancel" type="button">Abandonner</button>
           </div>
         </div>
       </div>
+    </div>
     </div>
   </section>
 
@@ -793,6 +883,9 @@ function poiLayout() {
     const small = p.cat === 'T' || p.cat === 'N' || p.cat === 'B' || p.cat === 'Q';
     const r = p.cat === 'B' ? 3.2 : small ? 4.8 : 8;
     const item = { p, sx, sy, r, label: false };
+    /* un lieu secondaire qui chevauche, ou vu de loin, devient un simple point */
+    const badge = !small && !['A','G','H'].includes(p.cat);
+    if (badge && selPoi !== p && (s < .2 || boxes.some(b => Math.abs(b[0] - sx) < b[2] + 9 && Math.abs(b[1] - sy) < b[3] + 9))) { item.r = 3.5; item.dot = true; poiVis.push(item); continue; }
     boxes.push([sx, sy, r + 2, r + 2]);
     if (s >= LAB_MIN[p.cat]) {
       let tw = textW.get(p.name); if (tw === undefined) textW.set(p.name, tw = ctx.measureText(p.name).width);
@@ -807,9 +900,10 @@ function poiLayout() {
 }
 function drawPois() {
   ctx.textBaseline = 'middle';
-  for (const it of poiVis) {
+  for (const it of [...poiVis].sort((a, b) => (b.dot ? 1 : 0) - (a.dot ? 1 : 0))) {
     const { p, sx, sy, r } = it;
     const on = selPoi === p;
+    if (it.dot) { ctx.beginPath(); ctx.arc(sx, sy, r + 1.5, 0, 7); ctx.fillStyle = C.halo; ctx.fill(); ctx.beginPath(); ctx.arc(sx, sy, r, 0, 7); ctx.fillStyle = C.arrow; ctx.fill(); continue; }
     let ring = C.fg, fill = C.fg;
     const multi = p.lines.length > 1 || (p.cat === 'T' && p.lines.length);
     if (p.cat === 'N') { ring = p.lines[0] ? p.lines[0].col : C.fg; }
@@ -1470,7 +1564,7 @@ function renderStats() {
   const tot = sumModes();
   let html = MODES.map(m => '<li><i class="sw" style="--c:' + (m === 'car' ? 'var(--m-carsw)' : 'var(--m-' + m + ')') + '"></i><div><b>' + fmtKm(tot[m]) + '</b> <span>' + (m === 'bus' ? 'Réservé bus' : MODE_LABEL[m]) + '</span></div></li>').join('');
   const tl = lines.filter(l => l.type === 'tram' && alive(l)).reduce((a, l) => a + l.len, 0);
-  html += '<li><i class="sw" style="--c:var(--fg)"></i><div><b>' + (tl / 1000).toFixed(1).replace('.', ',') + ' km</b> <span>Tram</span></div></li>';
+  html += '<li><i class="sw" style="--c:var(--m-tram)"></i><div><b>' + (tl / 1000).toFixed(1).replace('.', ',') + ' km</b> <span>Tram</span></div></li>';
   const bk = [...busCount.keys()].reduce((a, i) => a + ways[i].len, 0);
   html += '<li><i class="sw" style="--c:var(--m-busl)"></i><div><b>' + Math.round(bk / 1000) + ' km</b> <span>Lignes de bus</span></div></li>';
   $('#stats').innerHTML = html;
@@ -1526,6 +1620,9 @@ function fitLine(l) {
 
 function renderSheet() {
   renderStats();
+  renderHud();
+  $('#app').classList.toggle('busy', !!(drawMode || sel || selPoi));
+  $('#app').classList.toggle('nohint', tab !== 'map' || !!lsGet('atelier-rues-tours-aide'));
   const v = drawMode ? 'tramdraw' : sel ? 'edit' : selPoi ? 'poi' : 'idle';
   for (const x of ['idle', 'edit', 'poi', 'tramdraw']) $('#' + x).hidden = x !== v;
   if (v === 'idle') {
@@ -1601,10 +1698,10 @@ function linesAtStop(p) {
 function fitTo(ids) {
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (const i of ids) { const b = ways[i].bb; x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]); }
-  view.cx = (x0 + x1) / 2; view.cy = (y0 + y1) / 2;
-  view.s = clampScale(Math.min(view.w / (x1 - x0 + 300), view.h / (y1 - y0 + 300)));
+  const s = clampScale(Math.min(view.w / (x1 - x0 + 300), freeH() / (y1 - y0 + 300)));
+  animateView((x0 + x1) / 2, (y0 + y1) / 2 + lift() / s, s);
 }
-function flyTo(x, y, s) { view.cx = x; view.cy = y; view.s = clampScale(Math.max(view.s, s)); requestDraw(); }
+function flyTo(x, y, s) { const k = clampScale(Math.max(view.s, s)); animateView(x, y + lift() / k, k); }
 
 /* ---------- Calques ---------- */
 function renderFilters() {
@@ -1717,10 +1814,11 @@ $('#invert').addEventListener('click', invertOneway);
 $('#openCoupe').addEventListener('click', openCoupe);
 $('#busOn').addEventListener('click', e => { const b = e.target.closest('button'); if (b) editBus(b.dataset.id, false); });
 $('#busAdd').addEventListener('change', e => { if (e.target.value) editBus(e.target.value, true); });
-$('#zin').addEventListener('click', () => zoomAt(view.w / 2, view.h / 2, 1.6));
-$('#zout').addEventListener('click', () => zoomAt(view.w / 2, view.h / 2, 1 / 1.6));
-$('#home').addEventListener('click', () => { view.cx = HOME.cx; view.cy = HOME.cy; view.s = HOME.s; requestDraw(); });
-$('#wide').addEventListener('click', () => { view.cx = WIDE.cx; view.cy = WIDE.cy; view.s = clampScale(Math.min(WIDE.s, view.w / 30000)); requestDraw(); });
+const zoomBy = k => { const s = clampScale(view.s * k), dy = lift(); animateView(view.cx, view.cy - dy / view.s + dy / s, s, 220); };
+$('#zin').addEventListener('click', () => zoomBy(1.8));
+$('#zout').addEventListener('click', () => zoomBy(1 / 1.8));
+$('#home').addEventListener('click', () => animateView(HOME.cx, HOME.cy, HOME.s));
+$('#wide').addEventListener('click', () => { animateView(WIDE.cx, WIDE.cy, clampScale(Math.min(WIDE.s, view.w / 30000))); });
 function fitFlt() { $('#flt').style.maxHeight = Math.max(160, $('#stage').clientHeight - 16) + 'px'; }
 $('#fltBtn').addEventListener('click', () => { $('#flt').hidden = !$('#flt').hidden; fitFlt(); renderFilters(); });
 $('#fltClose').addEventListener('click', () => { $('#flt').hidden = true; renderFilters(); });
@@ -1761,6 +1859,7 @@ window.addEventListener('keydown', e => {
 const ptrs = new Map(); let down = null, pinch = null;
 canvas.addEventListener('pointerdown', e => {
   canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
+  cancelAnimationFrame(anim); vel = { x: 0, y: 0, t: performance.now() };
   if (ptrs.size === 1) down = { x: e.offsetX, y: e.offsetY, cx: view.cx, cy: view.cy, moved: false, t: performance.now() };
   else if (ptrs.size === 2) {
     down = null;
@@ -1770,6 +1869,8 @@ canvas.addEventListener('pointerdown', e => {
 });
 canvas.addEventListener('pointermove', e => {
   const p = ptrs.get(e.pointerId); if (!p) return;
+  const now = performance.now(), dt = Math.max(8, now - vel.t);
+  if (ptrs.size === 1) vel = { x: (e.offsetX - p.x) / dt, y: (e.offsetY - p.y) / dt, t: now };
   p.x = e.offsetX; p.y = e.offsetY;
   if (ptrs.size === 2 && pinch) {
     const [a, b] = [...ptrs.values()], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
@@ -1798,14 +1899,25 @@ function tap(x, y) {
     if (!nd) { toast('Touchez une rue, un lieu ou un arrêt'); return; }
     addStop(nd); return;
   }
+  if (paint) {
+    const hit = hitTest(wx, wy);
+    if (hit < 0) { toast('Touchez une rue, ou zoomez'); return; }
+    select(hit);
+    const name = ways[hit].name || 'Rue sans nom', before = undoStack.length;
+    setMode(paint);
+    sel = null; rebuildSel(); renderSheet(); requestDraw();
+    toast(undoStack.length > before ? name + ' : ' + MODE_TEXT[paint] : name + ' est déjà en ' + MODE_TEXT[paint]);
+    return;
+  }
   const p = poiAt(x, y);
-  if (p) { selectPoi(p); return; }
+  if (p) { selectPoi(p); openSheet(MID()); return; }
   const hit = hitTest(wx, wy);
-  if (hit >= 0) select(hit); else clearSel();
+  if (hit >= 0) { select(hit); openSheet(MID()); if (y > freeH() - 30) animateView(view.cx, wy + lift() / view.s, view.s); } else { clearSel(); openSheet(PEEK); }
 }
 function endPtr(e, cancel) {
   const had = ptrs.delete(e.pointerId);
   if (had && ptrs.size === 0 && down && !down.moved && !cancel && performance.now() - down.t < 700) tap(down.x, down.y);
+  if (had && ptrs.size === 0 && down && down.moved && !cancel && performance.now() - vel.t < 60) glide(vel.x, vel.y);
   if (ptrs.size < 2) pinch = null;
   if (ptrs.size === 0) down = null;
 }
@@ -1845,12 +1957,82 @@ function loadState() {
   }
 }
 const saveState = () => lsSet(STORE, [...ov].map(([i, e]) => [ways[i].id, e.m, e.o]));
+var paint = '', anim = 0, vel = { x: 0, y: 0, t: 0 }, sheetH = 172, hudT = 0, hudLast = '';
 readColors(); loadState(); rebuildPaths(); refreshLines(); renderPlaces(); initCoupeUi(); renderFilters();
 renderSheet();
 new ResizeObserver(resize).observe($('#stage')); resize();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColors(); requestDraw(); });
 new MutationObserver(() => { readColors(); requestDraw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { textW.clear(); requestDraw(); });
+/* ---------- Confort : volet, vue animée, pinceau, bandeau d'impact ---------- */
+const app = $('#app'), PEEK = 172, wideUi = () => matchMedia('(min-width: 900px)').matches;
+function MID() { return Math.round(app.clientHeight * .52); }
+function FULL() { return Math.round(app.clientHeight - 92); }
+function freeH() { return wideUi() ? view.h : Math.max(200, view.h - sheetH - 80); }
+function lift() { return (view.h - freeH()) / 2; }
+function openSheet(h) {
+  sheetH = Math.max(PEEK, Math.min(FULL(), h));
+  app.style.setProperty('--full', FULL() + 'px'); app.style.setProperty('--sh', sheetH + 'px'); app.style.setProperty('--vis', sheetH + 'px');
+  app.classList.toggle('full', sheetH > app.clientHeight * .7);
+}
+{ const g = $('#grab'); let st = null;
+  g.addEventListener('pointerdown', e => { st = { y: e.clientY, h: sheetH, moved: false }; g.setPointerCapture(e.pointerId); app.classList.add('drag'); app.style.setProperty('--vis', FULL() + 'px'); });
+  g.addEventListener('pointermove', e => { if (!st) return; const d = st.y - e.clientY; if (Math.abs(d) > 5) st.moved = true; sheetH = Math.max(PEEK, Math.min(FULL(), st.h + d)); app.style.setProperty('--sh', sheetH + 'px'); });
+  const up = () => { if (!st) return; app.classList.remove('drag'); const stops = [PEEK, MID(), FULL()], d = sheetH - st.h;
+    let h = !st.moved ? (st.h < MID() ? MID() : st.h < FULL() ? FULL() : PEEK) : stops.reduce((a, b) => Math.abs(b - sheetH - d * .6) < Math.abs(a - sheetH - d * .6) ? b : a);
+    st = null; openSheet(h); };
+  g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
+  g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSheet(sheetH < MID() ? MID() : sheetH < FULL() ? FULL() : PEEK); } });
+}
+function animateView(cx, cy, s, ms) {
+  cancelAnimationFrame(anim);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { view.cx = cx; view.cy = cy; view.s = s; requestDraw(); return; }
+  const from = { cx: view.cx, cy: view.cy, s: view.s }, t0 = performance.now(), d = ms || 420;
+  const step = now => { const k = Math.min(1, (now - t0) / d), e = 1 - Math.pow(1 - k, 3);
+    view.cx = from.cx + (cx - from.cx) * e; view.cy = from.cy + (cy - from.cy) * e; view.s = from.s * Math.pow(s / from.s, e);
+    requestDraw(); if (k < 1) anim = requestAnimationFrame(step); };
+  anim = requestAnimationFrame(step);
+}
+function glide(vx, vy) {
+  let last = performance.now();
+  const step = now => { const dt = Math.min(32, now - last); last = now; view.cx -= vx * dt / view.s; view.cy -= vy * dt / view.s;
+    const k = Math.pow(.994, dt); vx *= k; vy *= k; requestDraw(); if (Math.hypot(vx, vy) > .02) anim = requestAnimationFrame(step); };
+  anim = requestAnimationFrame(step);
+}
+$('#paint').addEventListener('click', e => {
+  const b = e.target.closest('[data-paint]'); if (!b) return;
+  paint = b.dataset.paint;
+  document.querySelectorAll('#paint [data-paint]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  $('#hint').hidden = true; lsSet('atelier-rues-tours-aide', 1);
+  if (paint) { if (drawMode) endLine(false); clearSel(); openSheet(PEEK); toast('Touchez les rues à passer en ' + MODE_TEXT[paint]); }
+});
+$('#hintOk').addEventListener('click', () => { lsSet('atelier-rues-tours-aide', 1); $('#hint').hidden = true; });
+$('#hudTram').addEventListener('click', () => { if (drawMode) return; clearSel(); tab = 'impact'; renderSheet(); openSheet(FULL()); });
+$('#hudFree').addEventListener('click', () => { if (drawMode) return; clearSel(); tab = 'impact'; renderSheet(); openSheet(FULL()); });
+function renderHud() {
+  clearTimeout(hudT);
+  hudT = setTimeout(() => {
+    ensureBase();
+    const cur = impactFor(stopsOf('tram'), stopsOf('bus')), md = sumModes(), free = o => o.bus + o.bike + o.ped;
+    const d1 = cur.tram - baseImpact.tram, d2 = free(md) - free(baseModes);
+    const tag = (d, txt, min) => Math.abs(d) < min ? '' : '<em>' + (d > 0 ? '+' : '−') + txt + '</em>';
+    $('#hTram').innerHTML = fmtN(cur.tram) + tag(d1, fmtN(Math.abs(d1)), 50);
+    $('#hFree').innerHTML = Math.round(free(md) / 1000) + ' km' + tag(d2, fmtLen(Math.abs(d2)), 5);
+    const sig = Math.round(cur.tram) + '|' + Math.round(free(md));
+    if (hudLast && hudLast !== sig) $('#hud').querySelectorAll('button').forEach(b => { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); });
+    hudLast = sig;
+  }, 60);
+}
+/* boutons de dessin, onglets et lignes : le volet s'ouvre à la bonne hauteur */
+$('#tabs').addEventListener('click', () => openSheet(Math.max(sheetH, MID())));
+for (const id of ['#newTram', '#newBus', '#pTram', '#pBus']) $(id).addEventListener('click', () => openSheet(330));
+for (const id of ['#tDone', '#tCancel', '#close', '#pClose']) $(id).addEventListener('click', () => openSheet(PEEK));
+$('#q').addEventListener('focus', () => openSheet(FULL()));
+$('#res').addEventListener('click', () => { $('#q').blur(); openSheet(PEEK); });
+$('#places').addEventListener('click', () => openSheet(PEEK));
+window.addEventListener('resize', () => openSheet(sheetH));
+openSheet(PEEK);
+
 window.__atelier = { poiVisList: () => poiVis.map(i => [i.p.cat, i.p.name, i.r]), requestDraw, select, selectPoi, profiles: () => profiles, lines: () => lines, FL, view, ways, pois, toScreen, route, buildGraph, nodeOfStop, newStops: () => newStops };
 })();
 </script>

@@ -418,6 +418,9 @@ function poiLayout() {
     const small = p.cat === 'T' || p.cat === 'N' || p.cat === 'B' || p.cat === 'Q';
     const r = p.cat === 'B' ? 3.2 : small ? 4.8 : 8;
     const item = { p, sx, sy, r, label: false };
+    /* un lieu secondaire qui chevauche, ou vu de loin, devient un simple point */
+    const badge = !small && !['A','G','H'].includes(p.cat);
+    if (badge && selPoi !== p && (s < .2 || boxes.some(b => Math.abs(b[0] - sx) < b[2] + 9 && Math.abs(b[1] - sy) < b[3] + 9))) { item.r = 3.5; item.dot = true; poiVis.push(item); continue; }
     boxes.push([sx, sy, r + 2, r + 2]);
     if (s >= LAB_MIN[p.cat]) {
       let tw = textW.get(p.name); if (tw === undefined) textW.set(p.name, tw = ctx.measureText(p.name).width);
@@ -432,9 +435,10 @@ function poiLayout() {
 }
 function drawPois() {
   ctx.textBaseline = 'middle';
-  for (const it of poiVis) {
+  for (const it of [...poiVis].sort((a, b) => (b.dot ? 1 : 0) - (a.dot ? 1 : 0))) {
     const { p, sx, sy, r } = it;
     const on = selPoi === p;
+    if (it.dot) { ctx.beginPath(); ctx.arc(sx, sy, r + 1.5, 0, 7); ctx.fillStyle = C.halo; ctx.fill(); ctx.beginPath(); ctx.arc(sx, sy, r, 0, 7); ctx.fillStyle = C.arrow; ctx.fill(); continue; }
     let ring = C.fg, fill = C.fg;
     const multi = p.lines.length > 1 || (p.cat === 'T' && p.lines.length);
     if (p.cat === 'N') { ring = p.lines[0] ? p.lines[0].col : C.fg; }
